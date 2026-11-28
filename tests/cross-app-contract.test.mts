@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {dayBounds,siteDate,siteDateTime,balanceMeaning,receiptLabel,moneySum,loadOwnerOverview,loadSiteLog,ERP_TABLES} from '../src/lib/erp-read-contract';
+import {dayBounds,siteDate,siteDateTime,balanceMeaning,receiptLabel,moneySum,moneyDiff,loadOwnerOverview,loadSiteLog,ERP_TABLES} from '../src/lib/erp-read-contract';
 let count=0;
 async function test(name:string,fn:()=>unknown|Promise<unknown>){await fn();count++;console.log('PASS',name);}
 function client(responses:any[]) {
@@ -72,5 +72,10 @@ await test('every read query column fits proposed grants, never SELECT star',asy
  const db=client(okay);await loadOwnerOverview(db,now);
  for(const kind of ['sales','boulders'] as const){const list=client([{data:[],error:null}]);await loadSiteLog(list,kind,undefined);db.queries.push(...list.queries);}
  for(const query of db.queries){const selected=query.calls.find((c:any)=>c[0]==='select')[1];assert(!selected.includes('*'));const grant=policy.match(new RegExp('CREATE VIEW public\\.'+query.table+' WITH \\([^)]*\\) AS SELECT ([^;]+?) FROM public\\.'));assert(grant,query.table);for(const col of selected.split(','))assert(grant[1].split(',').includes(col),query.table+'.'+col);}
+});
+await test('moneyDiff uses integer-cent BigInt subtraction avoiding IEEE 754 float drift',()=>{
+ assert.equal(moneyDiff(100.10,99.90),0.20);
+ assert.equal(moneyDiff(99.90,100.10),-0.20);
+ assert.equal(moneyDiff(1234.56,1234.56),0);
 });
 console.log('All '+count+' cohesive owner checks passed.');

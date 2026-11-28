@@ -1,4 +1,4 @@
-import {loadOwnerOverview,siteDate,siteDateTime} from "@/lib/erp-read-contract";
+import {loadOwnerOverview,moneyDiff,siteDate,siteDateTime} from "@/lib/erp-read-contract";
 import { createClient } from "@/utils/supabase/server";
 import { Activity, DollarSign, TrendingUp, Truck, ChevronRight } from "lucide-react";
 import React from "react";
@@ -20,13 +20,7 @@ export default async function DashboardPage() {
   const overview=await loadOwnerOverview(supabase);
   if(overview.status==='unavailable')return <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-950"><h1 className="font-bold">Financial overview unavailable</h1><p>The synced records could not be verified. No zero balances or profit figures are substituted.</p></div>;
   const {todaysSales,todaysQty,dispatchCount,revenue,recordedExpenses,cash}=overview;
-  // Integer-cent subtraction via BigInt to avoid IEEE 754 float drift
-  // (e.g. 100.10 - 99.90 must be exactly 0.20, not 0.19999999999998863).
-  const monthlyDifference = (() => {
-    const revCents = BigInt(Math.round(revenue * 100));
-    const expCents = BigInt(Math.round(recordedExpenses * 100));
-    return Number(revCents - expCents) / 100;
-  })();
+  const monthlyDifference=moneyDiff(revenue,recordedExpenses);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-6">

@@ -24,6 +24,23 @@ export function receiptLabel(row:{book_number?:number|null,page_number?:number|n
  if(row.book_number!=null && row.page_number!=null)return `Book ${row.book_number} / Page ${row.page_number}`;
  return row.serial_number!=null?`Sale #${row.serial_number}`:'Sale reference unavailable';
 }
+function toPaise(value:unknown):bigint {
+ if(typeof value!=='number' || !Number.isFinite(value))throw new Error('Invalid financial amount.');
+ const text=String(value);if(!/^-?\d+(?:\.\d{1,2})?$/.test(text))throw new Error('Unsupported financial precision.');
+ const negative=text.startsWith('-');
+ const [whole,fraction='']=(negative?text.slice(1):text).split('.');
+ const cents=BigInt(whole)*BigInt(100)+BigInt(fraction.padEnd(2,'0'));
+ return negative?-cents:cents;
+}
+function fromPaise(total:bigint):number {
+ if(total>BigInt(Number.MAX_SAFE_INTEGER)||total<BigInt(-Number.MAX_SAFE_INTEGER))throw new Error('Financial amount is too large.');
+ const negative=total<BigInt(0);
+ const abs=negative?-total:total;
+ const result=Number(abs)/100;
+ const [resultWhole,resultFraction='']=String(result).split('.');
+ if(!/^\d+(?:\.\d{1,2})?$/.test(String(result))||BigInt(resultWhole)*BigInt(100)+BigInt(resultFraction.padEnd(2,'0'))!==abs)throw new Error('Financial amount loses precision.');
+ return negative?-result:result;
+}
 export function moneySum(values:unknown[]):number {
  let total=BigInt(0);
  for(const value of values){
@@ -31,11 +48,10 @@ export function moneySum(values:unknown[]):number {
   const text=String(value);if(!/^\d+(?:\.\d{1,2})?$/.test(text))throw new Error('Unsupported financial precision.');
   const [whole,fraction='']=text.split('.');total+=BigInt(whole)*BigInt(100)+BigInt(fraction.padEnd(2,'0'));
  }
- if(total>BigInt(Number.MAX_SAFE_INTEGER))throw new Error('Financial amount is too large.');
- const result=Number(total)/100;
- const [resultWhole,resultFraction='']=String(result).split('.');
- if(!/^\d+(?:\.\d{1,2})?$/.test(String(result))||BigInt(resultWhole)*BigInt(100)+BigInt(resultFraction.padEnd(2,'0'))!==total)throw new Error('Financial amount loses precision.');
- return result;
+ return fromPaise(total);
+}
+export function moneyDiff(minuend:unknown,subtrahend:unknown):number {
+ return fromPaise(toPaise(minuend)-toPaise(subtrahend));
 }
 type ReadResult={data:unknown,error:unknown};
 interface ReadQuery extends PromiseLike<ReadResult> {
