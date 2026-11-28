@@ -20,7 +20,13 @@ export default async function DashboardPage() {
   const overview=await loadOwnerOverview(supabase);
   if(overview.status==='unavailable')return <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-950"><h1 className="font-bold">Financial overview unavailable</h1><p>The synced records could not be verified. No zero balances or profit figures are substituted.</p></div>;
   const {todaysSales,todaysQty,dispatchCount,revenue,recordedExpenses,cash}=overview;
-  const monthlyDifference=revenue-recordedExpenses;
+  // Integer-cent subtraction via BigInt to avoid IEEE 754 float drift
+  // (e.g. 100.10 - 99.90 must be exactly 0.20, not 0.19999999999998863).
+  const monthlyDifference = (() => {
+    const revCents = BigInt(Math.round(revenue * 100));
+    const expCents = BigInt(Math.round(recordedExpenses * 100));
+    return Number(revCents - expCents) / 100;
+  })();
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-6">
@@ -46,7 +52,7 @@ export default async function DashboardPage() {
             <span className="inline-flex items-center rounded-full bg-emerald-400/20 px-2 py-0.5 text-xs font-medium text-emerald-200 border border-emerald-400/30">
               <TrendingUp className="mr-1 h-3 w-3" /> Synced
             </span>
-            <span className="text-indigo-200 text-xs">{todaysQty.toFixed(0)} CFT dispatched</span>
+            <span className="text-indigo-200 text-xs">{todaysQty.toFixed(0)} dispatched</span>
           </div>
         </div>
       </div>

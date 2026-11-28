@@ -49,7 +49,7 @@ export default async function SalesPage(props: { searchParams: Promise<{ [key: s
         </div>
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-sm">
           <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium uppercase">Matching Qty</p>
-          <p className="text-xl font-bold text-indigo-600 dark:text-indigo-400">{totalQty.toFixed(1)} CFT</p>
+          <p className="text-xl font-bold text-indigo-600 dark:text-indigo-400">{totalQty.toFixed(1)}</p>
         </div>
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-sm overflow-hidden">
           <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium uppercase">Materials</p>
@@ -80,7 +80,7 @@ export default async function SalesPage(props: { searchParams: Promise<{ [key: s
                 <th className="px-4 py-3">Party Name</th>
                 <th className="px-4 py-3">Vehicle</th>
                 <th className="px-4 py-3">Material</th>
-                <th className="px-4 py-3 text-right">Qty (CFT)</th>
+                <th className="px-4 py-3 text-right">Qty</th>
                 <th className="px-4 py-3 text-right">Amount (₹)</th>
                 <th className="px-4 py-3 text-center">Status</th>
               </tr>
