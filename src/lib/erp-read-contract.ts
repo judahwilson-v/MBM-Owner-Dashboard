@@ -12,7 +12,13 @@ export function dayBounds(date:string) {
  const valid=new Date(Date.UTC(year,month-1,day));
  if(valid.toISOString().slice(0,10)!==date)throw new Error('Invalid calendar date.');
  const next=new Date(valid);next.setUTCDate(next.getUTCDate()+1);
- return {start:`${date}T00:00:00+05:30`,endExclusive:`${next.toISOString().slice(0,10)}T00:00:00+05:30`};
+ // Postgres outgoing_sales.sale_date and incoming_boulder.date are TIMESTAMP WITHOUT TIME ZONE
+ // holding UTC instants (IST midnight = previous UTC 18:30:00). Emit UTC ISO strings so
+ // PostgREST never drops the +05:30 offset and excludes same-day IST-midnight rows.
+ return {
+  start:new Date(`${date}T00:00:00+05:30`).toISOString(),
+  endExclusive:new Date(`${next.toISOString().slice(0,10)}T00:00:00+05:30`).toISOString(),
+ };
 }
 export function siteDateTime(value:string) {
  return new Intl.DateTimeFormat('en-IN',{timeZone:SITE_TIMEZONE,day:'2-digit',month:'short',year:'2-digit',hour:'numeric',minute:'2-digit'}).format(new Date(value));
@@ -81,7 +87,7 @@ async function allRows(build:()=>ReadQuery):Promise<ReadResult> {
  return {data:null,error:'Too many records for a verified snapshot'};
 }
 export async function loadOwnerOverview(client:ReadClient,now:Date=new Date()) {
- const today=siteDate(now),bounds=dayBounds(today),monthStart=`${today.slice(0,7)}-01T00:00:00+05:30`;
+ const today=siteDate(now),bounds=dayBounds(today),monthStart=dayBounds(`${today.slice(0,7)}-01`).start;
  const results=await Promise.all([
   allRows(()=>client.from(ERP_TABLES.sales).select('id,final_amount,qty').gte('sale_date',bounds.start).lt('sale_date',bounds.endExclusive).order('id',{ascending:true})),
   allRows(()=>client.from(ERP_TABLES.sales).select('id,final_amount').gte('sale_date',monthStart).lt('sale_date',bounds.endExclusive).order('id',{ascending:true})),
